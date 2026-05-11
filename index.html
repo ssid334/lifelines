@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lifeline Chart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="header-row">
+        <h1>Lifeline Chart</h1>
+        <button id="info-btn" class="info-btn" title="About your data" aria-label="About your data">i</button>
+      </div>
+      <p class="subtitle">A visual timeline of your life's journey</p>
+    </header>
+
+    <div id="info-modal" class="modal-overlay" style="display:none">
+      <div class="modal-content">
+        <button id="modal-close" class="modal-close" aria-label="Close">&times;</button>
+        <h2>Where is your data stored?</h2>
+        <ul>
+          <li><strong>Your browser only.</strong> All events are saved in your browser's <em>localStorage</em> &mdash; the same place websites store your preferences.</li>
+          <li><strong>Nothing is sent anywhere.</strong> This is a static page &mdash; it is served from a web server, but your data <em>never</em> leaves your browser. No database, no backend, no tracking.</li>
+          <li><strong>You are in control.</strong> Use the <em>Export</em> button to download a JSON backup. Use <em>Import</em> to restore it later.</li>
+          <li><strong>Warning:</strong> Clearing your browser data (cookies, cache) or using private/incognito mode will delete your events. Export regularly!</li>
+        </ul>
+        <button id="modal-gotit" class="modal-btn">Got it</button>
+      </div>
+    </div>
+
+    <section id="chart-section">
+      <div id="chart-scroll">
+        <canvas id="chart-canvas"></canvas>
+      </div>
+      <p class="chart-empty" id="chart-empty">No events yet. Add your first life event below!</p>
+    </section>
+
+    <section id="form-section">
+      <h2>Add Event</h2>
+      <form id="event-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="event-date">Date</label>
+            <input type="date" id="event-date" required>
+          </div>
+          <div class="form-group">
+            <label for="event-score">Score</label>
+            <div class="score-input">
+              <input type="range" id="event-score" min="-10" max="10" value="0" step="1">
+              <span id="score-value">0</span>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="event-description">Event</label>
+          <input type="text" id="event-description" placeholder="e.g. First day at school" required>
+        </div>
+        <div class="form-group">
+          <label for="event-feelings">Feelings</label>
+          <textarea id="event-feelings" placeholder="How did you feel?" rows="2"></textarea>
+        </div>
+        <button type="submit" id="add-btn">Add Event</button>
+      </form>
+    </section>
+
+    <section id="events-section">
+      <h2>Events <span id="event-count" class="count"></span></h2>
+      <ul id="event-list"></ul>
+    </section>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
