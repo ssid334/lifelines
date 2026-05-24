@@ -19,13 +19,21 @@
     <div id="info-modal" class="modal-overlay" style="display:none">
       <div class="modal-content">
         <button id="modal-close" class="modal-close" aria-label="Close">&times;</button>
-        <h2>Where is your data stored?</h2>
+        <h2>About Lifeline Chart</h2>
+        <p class="modal-desc">A visual timeline of your life's ups and downs. Add events with a date, description, feelings, and a score from &minus;10 to +10. The chart draws a smooth curve &mdash; <strong class="green">green</strong> above the timeline, <strong class="red">red</strong> below.</p>
+
+        <h3>Data &amp; Privacy</h3>
         <ul>
           <li><strong>Your browser only.</strong> All events are saved in your browser's <em>localStorage</em> &mdash; the same place websites store your preferences.</li>
           <li><strong>Nothing is sent anywhere.</strong> This is a static page &mdash; it is served from a web server, but your data <em>never</em> leaves your browser. No database, no backend, no tracking.</li>
           <li><strong>You are in control.</strong> Use the <em>Export</em> button to download a JSON backup. Use <em>Import</em> to restore it later.</li>
           <li><strong>Warning:</strong> Clearing your browser data (cookies, cache) or using private/incognito mode will delete your events. Export regularly!</li>
         </ul>
+
+        <div class="modal-footer">
+          <a href="https://github.com/ssid334/lifelines" target="_blank" rel="noopener">Source code &amp; License (AGPL v3)</a>
+          <span class="modal-contact">Contact via <a href="https://github.com/ssid334" target="_blank" rel="noopener">GitHub</a></span>
+        </div>
         <button id="modal-gotit" class="modal-btn">Got it</button>
       </div>
     </div>

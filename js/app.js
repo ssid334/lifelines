@@ -1,5 +1,6 @@
 (function () {
   let events = [];
+  let isPresenting = false;
 
   const form = document.getElementById('event-form');
   const dateInput = document.getElementById('event-date');
@@ -58,7 +59,9 @@
     });
 
     addToolbarButtons();
+    addPresentButton();
     addInfoModalHandlers();
+    addPrintHandlers();
 
     events = Storage.load();
     render();
@@ -66,6 +69,9 @@
     drawChart();
 
     window.addEventListener('resize', () => drawChart());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isPresenting) togglePresentation();
+    });
   }
 
   function addToolbarButtons() {
@@ -90,6 +96,46 @@
     toolbar.appendChild(importBtn);
 
     h2.appendChild(toolbar);
+  }
+
+  function addPresentButton() {
+    const section = document.getElementById('chart-section');
+    const btn = document.createElement('button');
+    btn.id = 'present-btn';
+    btn.textContent = 'Present';
+    btn.type = 'button';
+    btn.className = 'present-btn';
+    btn.addEventListener('click', togglePresentation);
+    section.appendChild(btn);
+  }
+
+  function togglePresentation() {
+    isPresenting = !isPresenting;
+    document.body.classList.toggle('presentation-mode', isPresenting);
+
+    const btn = document.getElementById('present-btn');
+    const exitBtn = document.getElementById('exit-present-btn');
+
+    if (isPresenting) {
+      btn.textContent = 'Exit';
+      btn.classList.add('present-btn-active');
+      window.scrollTo(0, 0);
+
+      if (!exitBtn) {
+        const eb = document.createElement('button');
+        eb.id = 'exit-present-btn';
+        eb.textContent = 'Exit presentation';
+        eb.className = 'exit-present-btn';
+        eb.addEventListener('click', togglePresentation);
+        document.getElementById('chart-section').appendChild(eb);
+      }
+    } else {
+      btn.textContent = 'Present';
+      btn.classList.remove('present-btn-active');
+      if (exitBtn) exitBtn.remove();
+    }
+
+    drawChart();
   }
 
   function onAddEvent(e) {
@@ -185,7 +231,10 @@
   }
 
   function drawChart() {
-    if (Chart.canvas) {
+    if (!Chart.canvas) return;
+    if (isPresenting) {
+      Chart.draw(events, { showLabels: true });
+    } else {
       Chart.draw(events);
     }
   }
@@ -209,6 +258,69 @@
     closeBtn.addEventListener('click', hide);
     gotIt.addEventListener('click', hide);
     modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
+  }
+
+  function addPrintHandlers() {
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+  }
+
+  let _printContainer = null;
+
+  function onBeforePrint() {
+    if (events.length === 0 || !Chart.canvas) return;
+
+    if (isPresenting) togglePresentation();
+
+    Chart.draw(events, { showLabels: true, print: true });
+
+    const original = Chart.canvas;
+    const section = document.getElementById('chart-section');
+    const sectionW = section.clientWidth - 32 || 1100;
+    const canvasW = parseFloat(original.style.width);
+    const canvasH = parseFloat(original.style.height);
+    if (!canvasW || !canvasH || canvasW <= sectionW) return;
+
+    _printContainer = document.createElement('div');
+    _printContainer.id = 'print-container';
+
+    const pageW = sectionW;
+    const dpr = Chart.dpr;
+    const pageCount = Math.ceil(canvasW / pageW);
+
+    for (let p = 0; p < pageCount; p++) {
+      const pageEl = document.createElement('div');
+      pageEl.className = 'print-page';
+
+      const c = document.createElement('canvas');
+      const srcX = p * pageW;
+      const srcW = Math.min(pageW, canvasW - srcX);
+      c.width = srcW * dpr;
+      c.height = canvasH * dpr;
+      c.style.width = srcW + 'px';
+      c.style.height = canvasH + 'px';
+
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, srcW, canvasH);
+      ctx.drawImage(original, srcX * dpr, 0, srcW * dpr, canvasH * dpr, 0, 0, srcW, canvasH);
+
+      pageEl.appendChild(c);
+      _printContainer.appendChild(pageEl);
+    }
+
+    original.style.display = 'none';
+    section.appendChild(_printContainer);
+
+    Chart.draw(events);
+  }
+
+  function onAfterPrint() {
+    if (!_printContainer) return;
+    Chart.canvas.style.display = '';
+    _printContainer.remove();
+    _printContainer = null;
   }
 
   if (document.readyState === 'loading') {

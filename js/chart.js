@@ -6,6 +6,10 @@ const Chart = {
   _dataPoints: [],
   _tooltip: null,
   _clickedIndex: -1,
+  _margin: null,
+  _midY: 0,
+  _chartH: 0,
+  _height: 0,
 
   init(canvasId) {
     this.canvas = document.getElementById(canvasId);
@@ -150,8 +154,10 @@ const Chart = {
     return `rgb(${r}, ${g}, ${b})`;
   },
 
-  draw(events) {
+  draw(events, opts) {
+    opts = opts || {};
     const { width, height } = this.resize(events.length);
+    this._height = height;
     const ctx = this.ctx;
 
     ctx.clearRect(0, 0, width, height);
@@ -164,10 +170,13 @@ const Chart = {
 
     const sorted = [...events].sort((a, b) => new Date(a.date) - new Date(b.date));
 
-    const margin = { top: 20, bottom: 30, left: 40, right: 20 };
+    this._margin = { top: 20, bottom: 50, left: 40, right: 120 };
+    const margin = this._margin;
     const chartW = width - margin.left - margin.right;
     const chartH = height - margin.top - margin.bottom;
     const midY = margin.top + chartH / 2;
+    this._midY = midY;
+    this._chartH = chartH;
 
     const dates = sorted.map(e => new Date(e.date).getTime());
     const minDate = dates[0];
@@ -187,10 +196,13 @@ const Chart = {
 
     ctx.save();
 
-    this.drawGrid(ctx, width, height, margin, chartW, chartH, midY, sorted);
+    this.drawGrid(ctx, width, height, margin, chartW, chartH, midY, sorted, opts);
     this.drawFill(ctx, spline, dataPoints, midY);
     this.drawLine(ctx, spline, dataPoints, midY);
-    this.drawPoints(ctx, dataPoints);
+    this.drawPoints(ctx, dataPoints, opts);
+    if (opts.showLabels) {
+      this.drawLabels(ctx, dataPoints, sorted, opts);
+    }
 
     ctx.restore();
 
@@ -259,7 +271,90 @@ const Chart = {
     return result;
   },
 
-  drawGrid(ctx, width, height, margin, chartW, chartH, midY, events) {
+  drawLabels(ctx, dataPoints, events, opts) {
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.font = '600 11px sans-serif';
+
+    const lineH = 16;
+    const pad = 4;
+    const isPrint = opts && opts.print;
+
+    const boxes = dataPoints.map((p, i) => {
+      const ev = events[i];
+      const label = ev.description.length > 35
+        ? ev.description.slice(0, 32) + '...'
+        : ev.description;
+      const tw = ctx.measureText(label).width;
+      const above = p.y <= this._midY;
+      return {
+        x: p.x + 10,
+        y: p.y + (above ? -(lineH + pad) : pad),
+        w: tw + pad * 2,
+        h: lineH + pad * 2,
+        dotX: p.x,
+        dotY: p.y,
+        label,
+        above,
+        shift: 0
+      };
+    });
+
+    for (let i = 1; i < boxes.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const a = boxes[j];
+        const b = boxes[i];
+        const hOverlap = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        if (hOverlap <= 0) continue;
+        const vOverlap = Math.min(a.y + a.h + a.shift, b.y + b.h + b.shift) - Math.max(a.y + a.shift, b.y + b.shift);
+        if (vOverlap <= 0) continue;
+        b.shift += vOverlap + 2;
+      }
+    }
+
+    ctx.strokeStyle = isPrint ? '#aaa' : 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+
+    for (const b of boxes) {
+      const cy = b.y + b.shift + b.h / 2;
+      ctx.beginPath();
+      ctx.moveTo(b.dotX, b.dotY);
+      ctx.lineTo(b.x, cy);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+
+    for (const b of boxes) {
+      const lx = b.x;
+      const ly = b.y + b.shift;
+
+      ctx.beginPath();
+      ctx.roundRect
+        ? ctx.roundRect(lx, ly, b.w, b.h, 4)
+        : ctx.rect(lx, ly, b.w, b.h);
+
+      if (isPrint) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.strokeStyle = '#999';
+      } else {
+        ctx.fillStyle = 'rgba(30, 30, 30, 0.92)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      }
+      ctx.lineWidth = 1;
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isPrint ? '#333' : '#f0f0f0';
+      ctx.fillText(b.label, lx + pad, ly + b.h / 2 + 1);
+    }
+
+    ctx.restore();
+  },
+
+  drawGrid(ctx, width, height, margin, chartW, chartH, midY, events, opts) {
     ctx.strokeStyle = '#2a2a2a';
     ctx.lineWidth = 1;
 
@@ -291,7 +386,7 @@ const Chart = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
-    const labelCount = Math.min(events.length, 6);
+    const labelCount = Math.min(events.length, 8);
     const step = Math.max(1, Math.floor(events.length / labelCount));
     for (let i = 0; i < events.length; i += step) {
       const x = margin.left + (i / (events.length - 1 || 1)) * chartW;
@@ -347,10 +442,11 @@ const Chart = {
     ctx.fill();
   },
 
-  drawPoints(ctx, points) {
+  drawPoints(ctx, points, opts) {
+    const r = (opts && opts.showLabels) ? 5 : 6;
     for (const p of points) {
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       ctx.fillStyle = this.scoreToColor(p.score);
       ctx.fill();
       ctx.strokeStyle = '#1a1a1a';
